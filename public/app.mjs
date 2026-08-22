@@ -6,12 +6,33 @@ const elements = typeof document === 'undefined' ? {} : {
   authPanel: document.querySelector('#auth-panel'),
   authSubmit: document.querySelector('#auth-submit'),
   appShell: document.querySelector('#app-shell'),
+  mainContent: document.querySelector('#main-content'),
+  introPanel: document.querySelector('#intro-panel'),
   logoutButton: document.querySelector('#logout-button'),
   apiStatus: document.querySelector('#api-status'),
   apiMethod: document.querySelector('#api-method'),
   apiPath: document.querySelector('#api-path'),
   apiCode: document.querySelector('#api-code'),
+  expenseForm: document.querySelector('#expense-form'),
+  expenseSubmit: document.querySelector('#expense-submit'),
+  cancelEdit: document.querySelector('#cancel-edit'),
+  expenseMessage: document.querySelector('#expense-message'),
+  filterForm: document.querySelector('#filter-form'),
+  filterSelect: document.querySelector('#filter-select'),
+  customDates: document.querySelector('#custom-dates'),
+  expenseList: document.querySelector('#expense-list'),
+  emptyState: document.querySelector('#empty-state'),
+  expenseCount: document.querySelector('#expense-count'),
+  expenseTotal: document.querySelector('#expense-total'),
 };
+
+let expenses = [];
+let editingId = null;
+
+const money = new Intl.NumberFormat('es-PA', {
+  style: 'currency',
+  currency: 'USD',
+});
 
 function setApiStatus(method, path, status) {
   const state = status >= 200 && status < 300 ? 'success' : 'error';
@@ -25,7 +46,9 @@ function setApiStatus(method, path, status) {
 
 function setAuthenticated(authenticated) {
   elements.authPanel.hidden = authenticated;
+  elements.introPanel.hidden = authenticated;
   elements.appShell.hidden = !authenticated;
+  elements.mainContent.classList.toggle('is-authenticated', authenticated);
 }
 
 async function request(path, options = {}) {
@@ -74,6 +97,109 @@ export async function authenticate(mode, email, password, requestFn = request) {
   return result.token;
 }
 
+export function expensePayload(data) {
+  return {
+    amount: Number(data.get('amount')),
+    category: data.get('category'),
+    description: data.get('description') || undefined,
+    date: `${data.get('date')}T12:00:00.000Z`,
+  };
+}
+
+export function filterQuery(filter, startDate, endDate) {
+  if (!filter) return '';
+
+  const params = new URLSearchParams({ filter });
+  if (filter === 'custom') {
+    params.set('startDate', `${startDate}T00:00:00.000Z`);
+    params.set('endDate', `${endDate}T23:59:59.999Z`);
+  }
+  return `?${params}`;
+}
+
+export function sumExpenses(items) {
+  return items.reduce((total, expense) => total + Number(expense.amount), 0);
+}
+
+function localDate() {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+function resetExpenseForm() {
+  editingId = null;
+  elements.expenseForm.reset();
+  elements.expenseForm.date.value = localDate();
+  elements.expenseSubmit.textContent = 'Guardar gasto';
+  elements.cancelEdit.hidden = true;
+}
+
+function renderExpenses(items) {
+  elements.expenseList.replaceChildren();
+  elements.emptyState.hidden = items.length > 0;
+  elements.expenseCount.textContent = `${items.length} ${items.length === 1 ? 'gasto' : 'gastos'}`;
+  elements.expenseTotal.textContent = money.format(sumExpenses(items));
+
+  items.forEach((expense) => {
+    const row = document.createElement('li');
+    row.className = 'expense-row';
+
+    const copy = document.createElement('div');
+    copy.className = 'expense-copy';
+
+    const category = document.createElement('span');
+    category.className = 'category-tag';
+    category.textContent = expense.category;
+
+    const description = document.createElement('strong');
+    description.textContent = expense.description || 'Sin descripción';
+
+    const date = document.createElement('small');
+    date.textContent = new Intl.DateTimeFormat('es-PA', { dateStyle: 'medium' }).format(new Date(expense.date));
+
+    const amount = document.createElement('span');
+    amount.className = 'expense-amount';
+    amount.textContent = money.format(Number(expense.amount));
+
+    const actions = document.createElement('div');
+    actions.className = 'row-actions';
+    actions.innerHTML = `
+      <button class="row-button" type="button" data-action="edit" data-id="${expense.id}">Editar</button>
+      <button class="row-button" type="button" data-action="delete" data-id="${expense.id}">Eliminar</button>
+    `;
+
+    copy.append(category, description, date);
+    row.append(copy, amount, actions);
+    elements.expenseList.append(row);
+  });
+}
+
+async function loadExpenses() {
+  const data = new FormData(elements.filterForm);
+  const query = filterQuery(data.get('filter'), data.get('startDate'), data.get('endDate'));
+
+  try {
+    expenses = await request(`/api/expenses${query}`);
+    renderExpenses(expenses);
+  } catch (error) {
+    elements.expenseMessage.textContent = error.message;
+  }
+}
+
+function startEditing(id) {
+  const expense = expenses.find((item) => item.id === id);
+  if (!expense) return;
+
+  editingId = id;
+  elements.expenseForm.amount.value = expense.amount;
+  elements.expenseForm.category.value = expense.category;
+  elements.expenseForm.description.value = expense.description || '';
+  elements.expenseForm.date.value = expense.date.slice(0, 10);
+  elements.expenseSubmit.textContent = 'Guardar cambios';
+  elements.cancelEdit.hidden = false;
+  elements.expenseForm.amount.focus();
+}
+
 if (typeof document !== 'undefined') {
   document.querySelectorAll('input[name="mode"]').forEach((input) => {
     input.addEventListener('change', () => {
@@ -99,7 +225,10 @@ if (typeof document !== 'undefined') {
       );
       sessionStorage.setItem(tokenKey, token);
       elements.authForm.reset();
+      elements.authSubmit.textContent = 'Entrar a GastoLab';
+      elements.authForm.password.autocomplete = 'current-password';
       setAuthenticated(true);
+      await loadExpenses();
     } catch (error) {
       elements.authMessage.textContent = error.message;
     } finally {
@@ -113,5 +242,64 @@ if (typeof document !== 'undefined') {
     elements.authMessage.textContent = '';
   });
 
-  setAuthenticated(Boolean(sessionStorage.getItem(tokenKey)));
+  elements.expenseForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    elements.expenseSubmit.disabled = true;
+    elements.expenseMessage.textContent = '';
+
+    const method = editingId ? 'PUT' : 'POST';
+    const path = editingId ? `/api/expenses/${editingId}` : '/api/expenses';
+
+    try {
+      await request(path, {
+        method,
+        body: JSON.stringify(expensePayload(new FormData(elements.expenseForm))),
+      });
+      resetExpenseForm();
+      await loadExpenses();
+    } catch (error) {
+      elements.expenseMessage.textContent = error.message;
+    } finally {
+      elements.expenseSubmit.disabled = false;
+    }
+  });
+
+  elements.cancelEdit.addEventListener('click', resetExpenseForm);
+
+  elements.expenseList.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+
+    const id = Number(button.dataset.id);
+    if (button.dataset.action === 'edit') {
+      startEditing(id);
+      return;
+    }
+
+    if (!confirm('¿Eliminar este gasto? Esta acción no se puede deshacer.')) return;
+
+    try {
+      await request(`/api/expenses/${id}`, { method: 'DELETE' });
+      await loadExpenses();
+    } catch (error) {
+      elements.expenseMessage.textContent = error.message;
+    }
+  });
+
+  elements.filterSelect.addEventListener('change', () => {
+    const custom = elements.filterSelect.value === 'custom';
+    elements.customDates.hidden = !custom;
+    elements.filterForm.startDate.required = custom;
+    elements.filterForm.endDate.required = custom;
+  });
+
+  elements.filterForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    loadExpenses();
+  });
+
+  resetExpenseForm();
+  const authenticated = Boolean(sessionStorage.getItem(tokenKey));
+  setAuthenticated(authenticated);
+  if (authenticated) loadExpenses();
 }

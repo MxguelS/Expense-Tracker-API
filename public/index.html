@@ -25,8 +25,8 @@
     </div>
   </header>
 
-  <main>
-    <section class="intro" aria-labelledby="page-title">
+  <main id="main-content">
+    <section id="intro-panel" class="intro" aria-labelledby="page-title">
       <p class="eyebrow">Cliente de prueba · mismo servidor</p>
       <h1 id="page-title">Haz una petición.<br><em>Mira la respuesta.</em></h1>
       <p class="intro-copy">
@@ -74,19 +74,106 @@
       </form>
     </section>
 
-    <section id="app-shell" class="session-panel" hidden aria-labelledby="session-title">
-      <div>
-        <p class="eyebrow">Conexión autenticada</p>
-        <h2 id="session-title">Sesión lista</h2>
-        <p>Token guardado solo durante esta sesión del navegador.</p>
+    <section id="app-shell" class="ledger-app" hidden aria-labelledby="session-title">
+      <header class="session-bar">
+        <div>
+          <p class="eyebrow">Conexión autenticada</p>
+          <h2 id="session-title">Tu libro de gastos</h2>
+        </div>
+        <button id="logout-button" class="text-button" type="button">Cerrar sesión</button>
+      </header>
+
+      <div class="expense-workspace">
+        <aside class="expense-editor" aria-labelledby="expense-form-title">
+          <div class="panel-heading">
+            <p class="eyebrow">Movimiento</p>
+            <h3 id="expense-form-title">Registrar gasto</h3>
+          </div>
+
+          <form id="expense-form">
+            <div class="field-row">
+              <label class="field">
+                <span>Monto</span>
+                <input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required>
+              </label>
+
+              <label class="field">
+                <span>Fecha</span>
+                <input name="date" type="date" required>
+              </label>
+            </div>
+
+            <label class="field">
+              <span>Categoría</span>
+              <select name="category" required>
+                <option value="Comestibles">Comestibles</option>
+                <option value="Ocio">Ocio</option>
+                <option value="Electronica">Electrónica</option>
+                <option value="Utilidades">Utilidades</option>
+                <option value="Ropa">Ropa</option>
+                <option value="Salud">Salud</option>
+                <option value="Otros">Otros</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Descripción <small>opcional</small></span>
+              <input name="description" type="text" placeholder="Ej. compras del super">
+            </label>
+
+            <div class="form-actions">
+              <button id="expense-submit" class="primary-button" type="submit">Guardar gasto</button>
+              <button id="cancel-edit" class="secondary-button" type="button" hidden>Cancelar edición</button>
+            </div>
+            <p id="expense-message" class="form-message" role="alert"></p>
+          </form>
+        </aside>
+
+        <section class="ledger-board" aria-labelledby="ledger-title">
+          <div class="ledger-heading">
+            <div>
+              <p class="eyebrow">Resultados actuales</p>
+              <h3 id="ledger-title">Libro</h3>
+            </div>
+            <div class="visible-total">
+              <span id="expense-count">0 gastos</span>
+              <strong id="expense-total">$0.00</strong>
+            </div>
+          </div>
+
+          <form id="filter-form" class="filter-form">
+            <label>
+              <span class="sr-only">Periodo</span>
+              <select id="filter-select" name="filter">
+                <option value="">Todos los gastos</option>
+                <option value="last_week">Última semana</option>
+                <option value="last_month">Último mes</option>
+                <option value="last_3_months">Últimos 3 meses</option>
+                <option value="custom">Fechas personalizadas</option>
+              </select>
+            </label>
+
+            <div id="custom-dates" class="custom-dates" hidden>
+              <label>Desde <input name="startDate" type="date"></label>
+              <label>Hasta <input name="endDate" type="date"></label>
+            </div>
+
+            <button class="secondary-button" type="submit">Aplicar filtro</button>
+          </form>
+
+          <div id="empty-state" class="empty-state">
+            <strong>Libro vacío</strong>
+            <p>Registra tu primer gasto para probar la API.</p>
+          </div>
+          <ul id="expense-list" class="expense-list" aria-live="polite"></ul>
+        </section>
       </div>
-      <button id="logout-button" class="text-button" type="button">Cerrar sesión</button>
     </section>
   </main>
 
   <footer>
     <span>GastoLab</span>
-    <code>POST /api/auth</code>
+    <code>/api/auth · /api/expenses</code>
   </footer>
 
   <script type="module" src="/app.mjs"></script>

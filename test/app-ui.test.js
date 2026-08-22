@@ -62,3 +62,43 @@ test('crear cuenta registra antes de iniciar sesión', async () => {
   ]);
 });
 
+test('Express sirve controles para gestionar gastos', async (t) => {
+  const origin = await startServer(t);
+  const response = await fetch(origin);
+  const html = await response.text();
+
+  assert.match(html, /id="expense-form"/);
+  assert.match(html, /id="filter-form"/);
+  assert.match(html, /id="expense-list"/);
+});
+
+test('crea payload numérico con fecha ISO', async () => {
+  const { expensePayload } = await import('../public/app.mjs');
+  const data = new FormData();
+  data.set('amount', '25.50');
+  data.set('category', 'Comestibles');
+  data.set('description', 'Compras del super');
+  data.set('date', '2026-08-22');
+
+  assert.deepEqual(expensePayload(data), {
+    amount: 25.5,
+    category: 'Comestibles',
+    description: 'Compras del super',
+    date: '2026-08-22T12:00:00.000Z',
+  });
+});
+
+test('crea filtro personalizado con días completos', async () => {
+  const { filterQuery } = await import('../public/app.mjs');
+
+  assert.equal(
+    filterQuery('custom', '2026-08-01', '2026-08-22'),
+    '?filter=custom&startDate=2026-08-01T00%3A00%3A00.000Z&endDate=2026-08-22T23%3A59%3A59.999Z',
+  );
+});
+
+test('suma montos serializados por Prisma', async () => {
+  const { sumExpenses } = await import('../public/app.mjs');
+
+  assert.equal(sumExpenses([{ amount: '12.25' }, { amount: 7.75 }]), 20);
+});

@@ -31,7 +31,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -202,6 +203,11 @@ h2 {
   font: 400 2rem/1.1 Georgia, serif;
 }
 
+h3 {
+  margin: 0;
+  font: 400 1.65rem/1.15 Georgia, serif;
+}
+
 .intro-copy {
   max-width: 530px;
   margin-bottom: 36px;
@@ -238,8 +244,7 @@ h2 {
   font: 700 0.82rem/1.4 ui-monospace, monospace;
 }
 
-.paper-panel,
-.session-panel {
+.paper-panel {
   position: relative;
   padding: 34px;
   background: var(--white);
@@ -303,7 +308,10 @@ h2 {
   font-weight: 650;
 }
 
-.field input {
+.field input,
+.field select,
+.filter-form select,
+.custom-dates input {
   width: 100%;
   padding: 13px 14px;
   color: var(--ink);
@@ -320,7 +328,9 @@ h2 {
 }
 
 .primary-button,
-.text-button {
+.secondary-button,
+.text-button,
+.row-button {
   cursor: pointer;
 }
 
@@ -356,17 +366,207 @@ h2 {
   font-size: 0.85rem;
 }
 
-.session-panel {
+.ledger-app {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 28px;
+  width: 100%;
+}
+
+.session-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
+  padding-bottom: 20px;
+  border-bottom: 2px solid var(--ink);
 }
 
-.session-panel p:last-child {
-  margin: 10px 0 0;
+.expense-workspace {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.7fr) minmax(0, 1.3fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.expense-editor,
+.ledger-board {
+  padding: 28px;
+  background: var(--white);
+  border: 1px solid var(--ink);
+}
+
+.expense-editor {
+  box-shadow: 7px 7px 0 var(--coral);
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.form-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.secondary-button {
+  padding: 11px 14px;
+  font-weight: 700;
+  background: var(--white);
+  border: 1px solid var(--ink);
+}
+
+.secondary-button:hover,
+.row-button:hover {
+  color: var(--white);
+  background: var(--ink);
+}
+
+.ledger-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--grid);
+}
+
+.visible-total {
+  text-align: right;
+}
+
+.visible-total span,
+.visible-total strong {
+  display: block;
+}
+
+.visible-total span {
   color: var(--muted);
-  line-height: 1.5;
+  font-size: 0.75rem;
+}
+
+.visible-total strong {
+  margin-top: 4px;
+  font: 700 1.55rem/1 ui-monospace, monospace;
+}
+
+.filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-block: 18px;
+  border-bottom: 1px solid var(--grid);
+}
+
+.filter-form > label {
+  flex: 1 1 180px;
+}
+
+.custom-dates {
+  display: flex;
+  flex: 2 1 300px;
+  gap: 10px;
+}
+
+.custom-dates label {
+  flex: 1;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.custom-dates input {
+  display: block;
+  margin-top: 3px;
+  padding: 7px 9px;
+}
+
+.empty-state {
+  padding: 56px 20px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty-state strong {
+  color: var(--ink);
+  font-family: Georgia, serif;
+  font-size: 1.4rem;
+}
+
+.empty-state p {
+  margin: 8px 0 0;
+}
+
+.expense-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.expense-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 18px;
+  align-items: center;
+  padding-block: 18px;
+  border-bottom: 1px solid var(--grid);
+}
+
+.expense-row:last-child {
+  border-bottom: 0;
+}
+
+.expense-copy {
+  min-width: 0;
+}
+
+.expense-copy strong,
+.expense-copy small {
+  display: block;
+}
+
+.expense-copy strong {
+  overflow: hidden;
+  margin-block: 7px 4px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.expense-copy small {
+  color: var(--muted);
+}
+
+.category-tag {
+  display: inline-block;
+  padding: 3px 7px;
+  color: var(--muted);
+  font: 700 0.62rem/1.2 ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--paper);
+}
+
+.expense-amount {
+  font: 700 1rem/1 ui-monospace, monospace;
+  white-space: nowrap;
+}
+
+.row-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.row-button {
+  padding: 7px 9px;
+  font-size: 0.72rem;
+  background: transparent;
+  border: 1px solid var(--grid);
+}
+
+.row-button[data-action="delete"]:hover {
+  background: var(--error);
+  border-color: var(--error);
 }
 
 .text-button {
@@ -407,6 +607,10 @@ footer {
     padding-block: 48px;
   }
 
+  .expense-workspace {
+    grid-template-columns: 1fr;
+  }
+
   h1 {
     font-size: clamp(3.1rem, 15vw, 5rem);
   }
@@ -439,12 +643,27 @@ footer {
   }
 
   .paper-panel,
-  .session-panel {
+  .expense-editor,
+  .ledger-board {
     padding: 26px 22px;
   }
 
-  .session-panel {
+  .session-bar,
+  .ledger-heading {
     align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .visible-total {
+    text-align: left;
+  }
+
+  .field-row,
+  .expense-row {
+    grid-template-columns: 1fr;
+  }
+
+  .custom-dates {
     flex-direction: column;
   }
 }
