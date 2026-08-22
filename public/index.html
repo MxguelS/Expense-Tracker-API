@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Cliente web para probar Expense Tracker API.">
+  <title>GastoLab · Expense Tracker API</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="GastoLab, inicio">
+      <span class="brand-mark" aria-hidden="true">GL</span>
+      <span>
+        <strong>GastoLab</strong>
+        <small>Expense Tracker API</small>
+      </span>
+    </a>
+
+    <div id="api-status" class="api-status" data-state="idle" role="status" aria-live="polite">
+      <span class="status-light" aria-hidden="true"></span>
+      <span id="api-method">LISTO</span>
+      <code id="api-path">Esperando petición</code>
+      <strong id="api-code">—</strong>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">Cliente de prueba · mismo servidor</p>
+      <h1 id="page-title">Haz una petición.<br><em>Mira la respuesta.</em></h1>
+      <p class="intro-copy">
+        Registra una cuenta, abre sesión y comprueba cada operación de la API desde una interfaz pequeña.
+      </p>
+      <dl class="route-notes" aria-label="Características de conexión">
+        <div><dt>Origen</dt><dd>Local</dd></div>
+        <div><dt>Sesión</dt><dd>JWT · 24 h</dd></div>
+        <div><dt>Formato</dt><dd>JSON</dd></div>
+      </dl>
+    </section>
+
+    <section id="auth-panel" class="paper-panel" aria-labelledby="auth-title">
+      <div class="panel-heading">
+        <p class="eyebrow">Acceso</p>
+        <h2 id="auth-title">Conecta tu cuenta</h2>
+      </div>
+
+      <form id="auth-form">
+        <fieldset class="mode-switch">
+          <legend class="sr-only">Tipo de acceso</legend>
+          <label>
+            <input type="radio" name="mode" value="login" checked>
+            <span>Entrar</span>
+          </label>
+          <label>
+            <input type="radio" name="mode" value="register">
+            <span>Crear cuenta</span>
+          </label>
+        </fieldset>
+
+        <label class="field">
+          <span>Correo</span>
+          <input name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required>
+        </label>
+
+        <label class="field">
+          <span>Contraseña</span>
+          <input name="password" type="password" autocomplete="current-password" minlength="6" required>
+          <small>Mínimo 6 caracteres para crear una cuenta.</small>
+        </label>
+
+        <button id="auth-submit" class="primary-button" type="submit">Entrar a GastoLab</button>
+        <p id="auth-message" class="form-message" role="alert"></p>
+      </form>
+    </section>
+
+    <section id="app-shell" class="session-panel" hidden aria-labelledby="session-title">
+      <div>
+        <p class="eyebrow">Conexión autenticada</p>
+        <h2 id="session-title">Sesión lista</h2>
+        <p>Token guardado solo durante esta sesión del navegador.</p>
+      </div>
+      <button id="logout-button" class="text-button" type="button">Cerrar sesión</button>
+    </section>
+  </main>
+
+  <footer>
+    <span>GastoLab</span>
+    <code>POST /api/auth</code>
+  </footer>
+
+  <script type="module" src="/app.mjs"></script>
+</body>
+</html>
