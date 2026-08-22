@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
+    "test": "node --test test/app-ui.test.js && node --check public/app.mjs && node --check src/index.js",
     "db:migrate": "npx prisma migrate dev",
     "db:studio": "npx prisma studio"
   },

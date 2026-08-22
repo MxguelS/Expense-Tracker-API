@@ -50,6 +50,23 @@ Inicia el servidor:
 npm run dev
 ```
 
+## App de prueba: GastoLab
+
+Con el servidor activo, abre `http://localhost:3000` o el puerto configurado en `PORT`.
+
+GastoLab permite comprobar desde el navegador:
+
+- registro e inicio de sesión con JWT;
+- creación, listado, edición y eliminación de gastos;
+- filtros por periodo y fechas personalizadas;
+- método, ruta y estado HTTP de la última petición.
+
+Ejecuta las comprobaciones automáticas con:
+
+```bash
+npm test
+```
+
 ---
 
 ## Endpoints
