@@ -102,3 +102,44 @@ test('suma montos serializados por Prisma', async () => {
 
   assert.equal(sumExpenses([{ amount: '12.25' }, { amount: 7.75 }]), 20);
 });
+
+test('limpia datos visibles y edición al terminar la sesión', async () => {
+  const { resetSession } = await import('../public/app.mjs');
+  const state = { expenses: [{ id: 7 }], editingId: 7 };
+  const ui = {
+    expenseList: { replaceChildren() { this.cleared = true; } },
+    emptyState: { hidden: true },
+    expenseCount: { textContent: '1 gasto' },
+    expenseTotal: { textContent: 'USD 25.50' },
+    expenseMessage: { textContent: 'mensaje anterior' },
+    filterForm: {
+      startDate: { required: true },
+      endDate: { required: true },
+      reset() { this.resetCalled = true; },
+    },
+    customDates: { hidden: false },
+    expenseForm: {
+      date: { value: '2026-08-21' },
+      reset() { this.resetCalled = true; },
+    },
+    expenseSubmit: { textContent: 'Guardar cambios' },
+    cancelEdit: { hidden: false },
+  };
+
+  resetSession(ui, state, '2026-08-22');
+
+  assert.deepEqual(state, { expenses: [], editingId: null });
+  assert.equal(ui.expenseList.cleared, true);
+  assert.equal(ui.emptyState.hidden, false);
+  assert.equal(ui.expenseCount.textContent, '0 gastos');
+  assert.equal(ui.expenseTotal.textContent, 'USD 0.00');
+  assert.equal(ui.expenseMessage.textContent, '');
+  assert.equal(ui.filterForm.resetCalled, true);
+  assert.equal(ui.filterForm.startDate.required, false);
+  assert.equal(ui.filterForm.endDate.required, false);
+  assert.equal(ui.customDates.hidden, true);
+  assert.equal(ui.expenseForm.resetCalled, true);
+  assert.equal(ui.expenseForm.date.value, '2026-08-22');
+  assert.equal(ui.expenseSubmit.textContent, 'Guardar gasto');
+  assert.equal(ui.cancelEdit.hidden, true);
+});

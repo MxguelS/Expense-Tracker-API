@@ -52,7 +52,7 @@ npm run dev
 
 ## App de prueba: GastoLab
 
-Con el servidor activo, abre `http://localhost:3000` o el puerto configurado en `PORT`.
+Con el servidor activo, abre el puerto configurado en `PORT` (`http://localhost:3000` con `.env.example`). Si no defines `PORT`, el servidor usa `http://localhost:5000`.
 
 GastoLab permite comprobar desde el navegador:
 

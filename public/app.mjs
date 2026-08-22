@@ -26,8 +26,10 @@ const elements = typeof document === 'undefined' ? {} : {
   expenseTotal: document.querySelector('#expense-total'),
 };
 
-let expenses = [];
-let editingId = null;
+const sessionState = {
+  expenses: [],
+  editingId: null,
+};
 
 const money = new Intl.NumberFormat('es-PA', {
   style: 'currency',
@@ -44,11 +46,12 @@ function setApiStatus(method, path, status) {
   requestAnimationFrame(() => elements.apiStatus.classList.add('is-updated'));
 }
 
-function setAuthenticated(authenticated) {
+function setAuthenticated(authenticated, moveFocus = false) {
   elements.authPanel.hidden = authenticated;
   elements.introPanel.hidden = authenticated;
   elements.appShell.hidden = !authenticated;
   elements.mainContent.classList.toggle('is-authenticated', authenticated);
+  if (moveFocus) (authenticated ? elements.appShell : elements.authPanel).focus();
 }
 
 async function request(path, options = {}) {
@@ -69,7 +72,9 @@ async function request(path, options = {}) {
 
     if (response.status === 401) {
       sessionStorage.removeItem(tokenKey);
-      setAuthenticated(false);
+      resetSession(elements, sessionState);
+      elements.authMessage.textContent = body.error || 'La sesión expiró';
+      setAuthenticated(false, true);
     }
 
     if (!response.ok) throw new Error(body.error || 'Error inesperado');
@@ -126,12 +131,27 @@ function localDate() {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
-function resetExpenseForm() {
-  editingId = null;
-  elements.expenseForm.reset();
-  elements.expenseForm.date.value = localDate();
-  elements.expenseSubmit.textContent = 'Guardar gasto';
-  elements.cancelEdit.hidden = true;
+function resetExpenseForm(ui, state, today = localDate()) {
+  state.editingId = null;
+  ui.expenseForm.reset();
+  ui.expenseForm.date.value = today;
+  ui.expenseSubmit.textContent = 'Guardar gasto';
+  ui.cancelEdit.hidden = true;
+}
+
+export function resetSession(ui, state, today = localDate()) {
+  state.expenses = [];
+  state.editingId = null;
+  ui.expenseList.replaceChildren();
+  ui.emptyState.hidden = false;
+  ui.expenseCount.textContent = '0 gastos';
+  ui.expenseTotal.textContent = money.format(0);
+  ui.expenseMessage.textContent = '';
+  ui.filterForm.reset();
+  ui.filterForm.startDate.required = false;
+  ui.filterForm.endDate.required = false;
+  ui.customDates.hidden = true;
+  resetExpenseForm(ui, state, today);
 }
 
 function renderExpenses(items) {
@@ -177,20 +197,15 @@ function renderExpenses(items) {
 async function loadExpenses() {
   const data = new FormData(elements.filterForm);
   const query = filterQuery(data.get('filter'), data.get('startDate'), data.get('endDate'));
-
-  try {
-    expenses = await request(`/api/expenses${query}`);
-    renderExpenses(expenses);
-  } catch (error) {
-    elements.expenseMessage.textContent = error.message;
-  }
+  sessionState.expenses = await request(`/api/expenses${query}`);
+  renderExpenses(sessionState.expenses);
 }
 
 function startEditing(id) {
-  const expense = expenses.find((item) => item.id === id);
+  const expense = sessionState.expenses.find((item) => item.id === id);
   if (!expense) return;
 
-  editingId = id;
+  sessionState.editingId = id;
   elements.expenseForm.amount.value = expense.amount;
   elements.expenseForm.category.value = expense.category;
   elements.expenseForm.description.value = expense.description || '';
@@ -227,8 +242,9 @@ if (typeof document !== 'undefined') {
       elements.authForm.reset();
       elements.authSubmit.textContent = 'Entrar a GastoLab';
       elements.authForm.password.autocomplete = 'current-password';
-      setAuthenticated(true);
+      resetSession(elements, sessionState);
       await loadExpenses();
+      setAuthenticated(true, true);
     } catch (error) {
       elements.authMessage.textContent = error.message;
     } finally {
@@ -238,7 +254,8 @@ if (typeof document !== 'undefined') {
 
   elements.logoutButton.addEventListener('click', () => {
     sessionStorage.removeItem(tokenKey);
-    setAuthenticated(false);
+    resetSession(elements, sessionState);
+    setAuthenticated(false, true);
     elements.authMessage.textContent = '';
   });
 
@@ -247,15 +264,15 @@ if (typeof document !== 'undefined') {
     elements.expenseSubmit.disabled = true;
     elements.expenseMessage.textContent = '';
 
-    const method = editingId ? 'PUT' : 'POST';
-    const path = editingId ? `/api/expenses/${editingId}` : '/api/expenses';
+    const method = sessionState.editingId ? 'PUT' : 'POST';
+    const path = sessionState.editingId ? `/api/expenses/${sessionState.editingId}` : '/api/expenses';
 
     try {
       await request(path, {
         method,
         body: JSON.stringify(expensePayload(new FormData(elements.expenseForm))),
       });
-      resetExpenseForm();
+      resetExpenseForm(elements, sessionState);
       await loadExpenses();
     } catch (error) {
       elements.expenseMessage.textContent = error.message;
@@ -264,7 +281,7 @@ if (typeof document !== 'undefined') {
     }
   });
 
-  elements.cancelEdit.addEventListener('click', resetExpenseForm);
+  elements.cancelEdit.addEventListener('click', () => resetExpenseForm(elements, sessionState));
 
   elements.expenseList.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-action]');
@@ -293,13 +310,21 @@ if (typeof document !== 'undefined') {
     elements.filterForm.endDate.required = custom;
   });
 
-  elements.filterForm.addEventListener('submit', (event) => {
+  elements.filterForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    loadExpenses();
+    try {
+      await loadExpenses();
+    } catch (error) {
+      elements.expenseMessage.textContent = error.message;
+    }
   });
 
-  resetExpenseForm();
+  resetSession(elements, sessionState);
   const authenticated = Boolean(sessionStorage.getItem(tokenKey));
-  setAuthenticated(authenticated);
-  if (authenticated) loadExpenses();
+  setAuthenticated(false);
+  if (authenticated) {
+    loadExpenses()
+      .then(() => setAuthenticated(true, true))
+      .catch((error) => { elements.authMessage.textContent = error.message; });
+  }
 }
